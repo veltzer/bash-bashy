@@ -1,4 +1,6 @@
 source src/core/assert.sh
+source src/core/log.sh
+source src/core/latest.sh
 source src/core/install.sh
 
 function testInstallCheckNotInstalled() {

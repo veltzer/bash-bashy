@@ -130,6 +130,42 @@ function testLatestListAndClean() {
 	return 0
 }
 
+function testLatestForget() {
+	_latest_test_setup
+	bashy_install_args
+	local out
+	# nothing kept yet, so nothing to drop
+	bashy_latest_forget "https://example.com/latest" && _bashy_assert_fail
+	bashy_fetch_latest "https://example.com/latest" out || _bashy_assert_fail
+	bashy_latest_forget "https://example.com/latest" || _bashy_assert_fail
+	_bashy_assert_equal "$(bashy_latest_list || true)" ""
+	# the next ask goes to the network again
+	bashy_fetch_latest "https://example.com/latest" out || _bashy_assert_fail
+	_bashy_assert_equal "${out}" "answer 2"
+	_latest_test_teardown
+	return 0
+}
+
+# a release fetched before its assets were uploaded must not stay cached
+function testLatestAssetMissForgetsRelease() {
+	_latest_test_setup
+	bashy_install_args
+	local out
+	bashy_github_release "owner/repo" out || _bashy_assert_fail
+	local json='{"url": "https://api.github.com/repos/owner/repo/releases/123", "assets": [
+		{"browser_download_url": "https://e.com/tool.exe"}
+	]}'
+	bashy_github_asset "${json}" "linux" > /dev/null 2>&1 && _bashy_assert_fail
+	bashy_github_release "owner/repo" out || _bashy_assert_fail
+	_bashy_assert_equal "$(_latest_test_fetches || true)" "2"
+	# a match leaves the kept answer alone
+	bashy_github_asset "${json}" "exe$" > /dev/null || _bashy_assert_fail
+	bashy_github_release "owner/repo" out || _bashy_assert_fail
+	_bashy_assert_equal "$(_latest_test_fetches || true)" "2"
+	_latest_test_teardown
+	return 0
+}
+
 function testLatestUpgradeStamp() {
 	_latest_test_setup
 	# a plugin bashy_upgrade never ran is not fresh

@@ -267,6 +267,10 @@ function bashy_github_version() {
 # Echo the download url of the one asset of a release matching <jq test regex>.
 # Fails when the pattern matches no asset, or more than one - an ambiguous match
 # silently produced a multi line url before, which is never what a caller wants.
+# No match also drops the release from the bashy_fetch_latest cache: projects
+# such as telegram publish the release first and upload its assets over the
+# next hour, and without this the incomplete answer would be the one every
+# retry gets for the next BASHY_LATEST_TTL seconds.
 function bashy_github_asset() {
 	local json=$1
 	local pattern=$2
@@ -278,6 +282,13 @@ function bashy_github_asset() {
 	if [[ "${count}" -eq 0 ]]
 	then
 		echo "bashy_github_asset: no asset matches [${pattern}]" >&2
+		local release_url
+		release_url=$(echo "${json}" | jq --raw-output '.url // empty')
+		if [[ "${release_url}" =~ ^(.*/releases)/[0-9]+$ ]] \
+			&& bashy_latest_forget "${BASH_REMATCH[1]}/latest"
+		then
+			echo "bashy_github_asset: the release may still be uploading its assets, the next run asks again" >&2
+		fi
 		return 1
 	fi
 	if [[ "${count}" -gt 1 ]]

@@ -204,6 +204,8 @@ so they do not get lost in the output above. Pass
 `${XDG_CACHE_HOME:-~/.cache}/bashy/latest`, overridable with `BASHY_LATEST_CACHE`, and
 `BASHY_LATEST_TTL` sets how long one stays fresh, in seconds (default 86400). `bashy_latest_list`
 shows what is kept and how old each answer is, and `bashy_latest_clean` drops it all.
+A release that turns out to lack the asset an installer needs is dropped at once, since
+some projects publish the release before its assets are uploaded.
 
 ```bash
 bashy_upgrade --refresh
@@ -432,7 +434,7 @@ The helpers involved:
 | `bashy_fetch_latest <url> [out]` | curl for a "what is the latest version" query, answered from the cache for `BASHY_LATEST_TTL` seconds, use it for every such query |
 | `bashy_github_release <owner/repo> [out]` | fetch the latest release json, through `bashy_fetch_latest` |
 | `bashy_github_version <json> [prefix]` | tag name with the prefix (default `v`) stripped |
-| `bashy_github_asset <json> <regex> [out]` | the single asset url matching a regex, fails on an ambiguous match |
+| `bashy_github_asset <json> <regex> [out]` | the single asset url matching a regex, fails on an ambiguous match; no match drops the cached release |
 | `bashy_download <url> [out]` | download through the cache, revalidating against the origin |
 | `bashy_verify_sha256 <file> <url or digest>` | check a download against a published sha256 |
 | `bashy_install_extract <archive> <folder> [members...]` | unpack and stamp with the install time rather than the archive mtime |

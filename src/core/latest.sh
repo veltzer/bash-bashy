@@ -131,6 +131,17 @@ function bashy_fetch_latest() {
 	fi
 }
 
+# bashy_latest_forget <url>
+# Drop the kept answer for <url>, so the next ask goes to the network. For an
+# answer that turned out to be unusable, such as a release that was fetched
+# before its assets were uploaded. Succeeds only when there was one to drop.
+function bashy_latest_forget() {
+	local __forget_file
+	_bashy_latest_file "$1" __forget_file
+	[[ -f "${__forget_file}" ]] || return 1
+	rm --force "${__forget_file}" "${__forget_file}.url"
+}
+
 # bashy_upgrade_fresh <plugin>
 # Succeed when bashy_upgrade ran the installer of <plugin> successfully less
 # than BASHY_LATEST_TTL seconds ago.
